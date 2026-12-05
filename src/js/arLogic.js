@@ -313,6 +313,7 @@ const initAR = async () => {
       XR8.GlTextureRenderer.pipelineModule(),
       XR8.Threejs.pipelineModule(),
       XR8.XrController.pipelineModule(),
+      XR8.CanvasScreenshot.pipelineModule(),
       {
         name: 'hunters-ar',
         onStart: () => {},
@@ -424,6 +425,52 @@ btnFlipCamera.addEventListener('click', () => {
   if (tapOverlay.classList.contains('hidden')) switchCamera();
 });
 
+// === PHOTO ===
+// Entrega em 3 camadas, porque webviews (Instagram/WhatsApp) costumam bloquear download:
+// 1) share sheet nativo com o arquivo  2) <a download>  3) segurar a <img> para salvar (sempre funciona)
+const btnShutter    = document.getElementById('btn-shutter');
+const photoPreview  = document.getElementById('photo-preview');
+const photoImg      = document.getElementById('photo-img');
+const photoShare    = document.getElementById('photo-share');
+const photoDownload = document.getElementById('photo-download');
+let photoFile = null;
+
+btnShutter.addEventListener('click', async () => {
+  if (!cameraReady || btnShutter.disabled) return;
+  btnShutter.disabled = true;
+  try {
+    const dataUrl = 'data:image/jpeg;base64,' + await XR8.CanvasScreenshot.takeScreenshot();
+    photoImg.src = dataUrl;
+    photoDownload.href = dataUrl;
+    photoFile = new File([await (await fetch(dataUrl)).blob()], 'hunters-ar.jpg', { type: 'image/jpeg' });
+    const canShareFile = !!navigator.canShare?.({ files: [photoFile] });
+    photoShare.classList.toggle('show', canShareFile);
+    // Com share disponível o botão de baixar é redundante (o share sheet já tem "Salvar imagem")
+    photoDownload.classList.toggle('show', !canShareFile);
+    photoPreview.classList.add('show');
+  } catch (err) {
+    console.error('[photo] falha ao capturar:', err);
+    showStatus('Não foi possível tirar a foto', 'lost');
+  } finally {
+    btnShutter.disabled = false;
+  }
+});
+
+photoShare.addEventListener('click', async () => {
+  try {
+    await navigator.share({ files: [photoFile], title: 'Hunters AR' });
+  } catch (err) {
+    // AbortError = usuário fechou o share sheet; qualquer outro erro cai no download
+    if (err.name !== 'AbortError') photoDownload.classList.add('show');
+  }
+});
+
+document.getElementById('photo-close').addEventListener('click', () => {
+  photoPreview.classList.remove('show');
+  photoImg.removeAttribute('src');
+  photoFile = null;
+});
+
 // === CAMERA ERROR GUARD ===
 const showCameraError = () => {
   tapOverlay.classList.add('hidden');
@@ -440,6 +487,7 @@ tapOverlay.addEventListener('click', () => {
   });
   tapOverlay.classList.add('hidden');
   btnFlipCamera.style.display = 'flex';
+  btnShutter.style.display = 'block';
 
   // Aguarda 400ms para garantir que a câmera do ciclo anterior foi liberada pelo SO
   setTimeout(() => {

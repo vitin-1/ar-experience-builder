@@ -182,7 +182,7 @@
     }
 
     .scan-hint {
-      position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 180px); left: 50%; transform: translateX(-50%);
       font-family: var(--mono); font-size: 10px; font-weight: 500;
       letter-spacing: 2px; text-transform: uppercase;
       color: rgba(255,255,255,0.4); z-index: 55;
@@ -299,6 +299,49 @@
       .btn-voltar { font-size: 12px; padding: 12px 22px; }
       .corn { width: 48px; height: 48px; }
     }
+
+    /* === PHOTO: SHUTTER + PREVIEW (mobile first) === */
+    #btn-shutter {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+      width: 72px; height: 72px; border-radius: 50%;
+      border: 4px solid #fff; background: rgba(255,255,255,0.25);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      z-index: 61; cursor: pointer; padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    #btn-shutter:active { transform: translateX(-50%) scale(0.88); background: rgba(255,255,255,0.6); }
+    #btn-shutter:disabled { opacity: 0.5; }
+
+    #photo-preview {
+      position: fixed; inset: 0; z-index: 250;
+      background: rgba(3,6,12,0.96);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px;
+      padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+    }
+    #photo-preview.show { display: flex; animation: photoIn 0.25s ease; }
+    @keyframes photoIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+    #photo-img {
+      max-width: 100%; max-height: 62dvh; border-radius: 16px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+      /* permite o "segurar para salvar" nativo em iOS/Android e webviews */
+      -webkit-touch-callout: default; user-select: auto;
+    }
+    .photo-hint { color: rgba(255,255,255,0.55); font-size: 12px; text-align: center; }
+    .photo-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 360px; }
+    /* não usa .ar-btn: o handler global de .ar-btn pausa os vídeos */
+    .photo-secondary {
+      background: var(--glass); border: 1px solid var(--glass-border); color: rgba(255,255,255,0.85);
+      border-radius: 50px; font-family: var(--font); font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1.5px; cursor: pointer;
+    }
+    .photo-actions .btn-reload, .photo-actions .photo-secondary {
+      max-width: none; min-height: 48px; font-size: 12px; text-align: center;
+    }
+    .photo-actions .btn-reload { display: none; text-decoration: none; }
+    .photo-actions .btn-reload.show { display: block; }
 
     /* === FRONT CAMERA MIRROR === */
     #camerafeed.front-cam { transform: scaleX(-1); }
@@ -433,6 +476,18 @@
       </svg>
       HUB
     </a>
+  </div>
+
+  <!-- Foto da experiência -->
+  <button id="btn-shutter" style="display:none" aria-label="Tirar foto"></button>
+  <div id="photo-preview" role="dialog" aria-modal="true" aria-label="Sua foto">
+    <img id="photo-img" alt="Foto da experiência AR">
+    <p class="photo-hint">Segure a foto para salvar no celular</p>
+    <div class="photo-actions">
+      <button id="photo-share" class="btn-reload">Compartilhar / Salvar</button>
+      <a id="photo-download" class="btn-reload" download="hunters-ar.jpg">Baixar foto</a>
+      <button id="photo-close" class="photo-secondary">Voltar para a câmera</button>
+    </div>
   </div>
 
   <!-- Container dinâmico para vídeos (criados via JS) -->
